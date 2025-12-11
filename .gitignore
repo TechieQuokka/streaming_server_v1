@@ -1,0 +1,22 @@
+# Rust build artifacts
+/target/
+Cargo.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local configuration (contains sensitive settings)
+config/local.toml
+
+# Runtime data
+/data/
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

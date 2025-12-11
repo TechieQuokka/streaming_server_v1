@@ -1,0 +1,73 @@
+# =============================================================================
+# VOD Streaming Server - Docker Compose Configuration
+# =============================================================================
+#
+# Usage:
+#   Development:  docker compose up --build
+#   Production:   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#   Stop:         docker compose down
+#   Logs:         docker compose logs -f
+# =============================================================================
+
+services:
+  vod-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vod-streaming-server
+    ports:
+      - "${VOD_PORT:-8080}:8080"
+    volumes:
+      # Persistent data volume for videos, thumbnails, and database
+      - vod-data:/app/data
+      # Optional: Mount local config for development
+      # - ./config:/app/config:ro
+    environment:
+      # Server configuration
+      - RUST_LOG=${RUST_LOG:-info}
+      - APP_SERVER__HOST=0.0.0.0
+      - APP_SERVER__PORT=8080
+
+      # Database configuration
+      - APP_DATABASE__URL=sqlite:/app/data/db.sqlite?mode=rwc
+
+      # Storage configuration
+      - APP_STORAGE__BASE_PATH=/app/data
+      - APP_STORAGE__VIDEOS_DIR=videos
+      - APP_STORAGE__THUMBNAILS_DIR=thumbnails
+
+      # Upload configuration
+      - APP_UPLOAD__MAX_FILE_SIZE=${VOD_MAX_FILE_SIZE:-10737418240}
+      - APP_UPLOAD__TEMP_DIR=/app/data/temp
+
+      # Rate limiting
+      - APP_RATE_LIMIT__ENABLED=${VOD_RATE_LIMIT_ENABLED:-true}
+      - APP_RATE_LIMIT__REQUESTS_PER_SECOND=${VOD_RATE_LIMIT_RPS:-100}
+      - APP_RATE_LIMIT__BURST_SIZE=${VOD_RATE_LIMIT_BURST:-50}
+
+      # FFmpeg paths (using system ffmpeg in container)
+      - APP_FFMPEG__FFPROBE_PATH=ffprobe
+      - APP_FFMPEG__FFMPEG_PATH=ffmpeg
+      - APP_FFMPEG__THUMBNAIL_TIME=00:00:05
+      - APP_FFMPEG__THUMBNAIL_WIDTH=320
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # Resource limits (adjust based on your needs)
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+volumes:
+  vod-data:
+    name: vod-streaming-data
+    driver: local

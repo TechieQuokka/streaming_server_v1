@@ -1,0 +1,58 @@
+[package]
+name = "streaming_server_v1"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "A personal/home media server for Video-on-Demand (VOD) streaming"
+license = "MIT"
+
+[dependencies]
+# Web framework
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1.48", features = ["full"] }
+tower = "0.5"
+tower-http = { version = "0.6", features = ["cors", "fs", "trace", "timeout", "request-id"] }
+
+# Rate limiting
+governor = "0.10"
+
+# API Documentation
+utoipa = { version = "5", features = ["axum_extras", "chrono"] }
+utoipa-swagger-ui = { version = "9", features = ["axum"] }
+
+# Database
+sqlx = { version = "0.8", features = ["runtime-tokio", "sqlite"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Utilities
+ulid = "1.2"
+chrono = { version = "0.4", features = ["serde"] }
+mime_guess = "2.0"
+tokio-util = { version = "0.7", features = ["io"] }
+
+# Error handling
+thiserror = "2.0"
+anyhow = "1.0"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Config
+config = "0.15"
+
+# Async traits
+async-trait = "0.1"
+
+[dev-dependencies]
+tokio-test = "0.4"
+axum-test = "17"
+tempfile = "3.15"
+uuid = { version = "1", features = ["v4"] }
+
+[profile.release]
+opt-level = 3
+lto = true

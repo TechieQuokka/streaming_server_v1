@@ -1,0 +1,72 @@
+# =============================================================================
+# VOD Streaming Server - Production Docker Compose Override
+# =============================================================================
+#
+# This file contains production-specific overrides.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Features:
+#   - Stricter resource limits
+#   - External volume support
+#   - Logging configuration
+#   - Network isolation
+# =============================================================================
+
+services:
+  vod-server:
+    # Use pre-built image in production
+    image: ${VOD_IMAGE:-vod-streaming-server:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - RUST_RELEASE=1
+    restart: always
+    # Production logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "100m"
+        max-file: "5"
+    environment:
+      # Production log level
+      - RUST_LOG=${RUST_LOG:-warn}
+      # Enable rate limiting in production
+      - APP_RATE_LIMIT__ENABLED=true
+      - APP_RATE_LIMIT__REQUESTS_PER_SECOND=50
+      - APP_RATE_LIMIT__BURST_SIZE=25
+    # Stricter resource limits for production
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 1G
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+    # Security options
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    tmpfs:
+      - /tmp:size=256M
+    # Use external network in production
+    networks:
+      - vod-network
+
+networks:
+  vod-network:
+    name: vod-streaming-network
+    driver: bridge
+
+volumes:
+  vod-data:
+    name: vod-streaming-data-prod
+    external: true
